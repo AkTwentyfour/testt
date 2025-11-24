@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="p-6">
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-purple-900">Transactions</h1>
+        <p class="text-gray-600">Kelola transaksi keuangan Anda</p>
+    </div>
+
+    <!-- Add Transaction Form -->
+    <div class="bg-white rounded-lg shadow p-6 mb-6">
+        <h2 class="text-xl font-bold text-purple-900 mb-4">Tambah Transaksi Baru</h2>
+        <form method="POST" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Tanggal</label>
+                <input type="date" name="date" value="{{ today }}" required
+                       class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Deskripsi</label>
+                <input type="text" name="description" required
+                       class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Akun Debit</label>
+                <select name="account_debit" required
+                        class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <option value="">Pilih Akun Debit</option>
+                    <optgroup label="Akun Debit Normal">
+                        {% for account in accounts if account.normal_balance == 'Debit' %}
+                        <option value="{{ account.account_code }}">{{ account.account_name }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="Akun Lainnya">
+                        {% for account in accounts if account.normal_balance == 'Kredit' %}
+                        <option value="{{ account.account_code }}">{{ account.account_name }}</option>
+                        {% endfor %}
+                    </optgroup>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Akun Kredit</label>
+                <select name="account_credit" required
+                        class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <option value="">Pilih Akun Kredit</option>
+                    <optgroup label="Akun Kredit Normal">
+                        {% for account in accounts if account.normal_balance == 'Kredit' %}
+                        <option value="{{ account.account_code }}">{{ account.account_name }}</option>
+                        {% endfor %}
+                    </optgroup>
+                    <optgroup label="Akun Lainnya">
+                        {% for account in accounts if account.normal_balance == 'Debit' %}
+                        <option value="{{ account.account_code }}">{{ account.account_name }}</option>
+                        {% endfor %}
+                    </optgroup>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700">Jumlah (Rp)</label>
+                <input type="number" name="amount" step="0.01" min="0" required
+                       class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500">
+            </div>
+            <div class="flex items-end">
+                <button type="submit" 
+                        class="w-full bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition duration-200">
+                    Tambah Transaksi
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Transactions List -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-xl font-bold text-purple-900 mb-4">Daftar Transaksi</h2>
+        
+        <!-- Summary Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+                <div class="text-sm font-medium text-purple-800">Total Transaksi</div>
+                <div class="text-2xl font-bold text-purple-900">{{ transactions|length }}</div>
+            </div>
+            <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                <div class="text-sm font-medium text-green-800">Total Debit</div>
+                <div class="text-2xl font-bold text-green-900">Rp {{ "{:,.2f}".format(total_amount) }}</div>
+            </div>
+            <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                <div class="text-sm font-medium text-blue-800">Total Kredit</div>
+                <div class="text-2xl font-bold text-blue-900">Rp {{ "{:,.2f}".format(total_amount) }}</div>
+            </div>
+        </div>
+
+        {% if transactions %}
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tanggal</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Deskripsi</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Akun Debit</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Akun Kredit</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jumlah</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for transaction in transactions %}
+                    <tr class="hover:bg-gray-50 transition duration-150">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                            {{ transaction.date.strftime('%d/%m/%Y') }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-900">
+                            {{ transaction.description }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-900">
+                            {% set debit_account = accounts|selectattr("account_code", "equalto", transaction.account_debit)|first %}
+                            {% if debit_account %}
+                            <span class="font-medium text-green-600">{{ debit_account.account_name }}</span>
+                            {% else %}
+                            <span class="text-red-500">Akun tidak ditemukan</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-900">
+                            {% set credit_account = accounts|selectattr("account_code", "equalto", transaction.account_credit)|first %}
+                            {% if credit_account %}
+                            <span class="font-medium text-red-600">{{ credit_account.account_name }}</span>
+                            {% else %}
+                            <span class="text-red-500">Akun tidak ditemukan</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                            Rp {{ "{:,.2f}".format(transaction.amount) }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                            <form method="POST" action="{{ url_for('delete_transaction', id=transaction.id) }}" 
+                                  onsubmit="return confirm('Hapus transaksi ini?')" class="inline">
+                                <button type="submit" class="text-red-600 hover:text-red-900 transition duration-150" title="Hapus Transaksi">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                            <a href="{{ url_for('general_journal') }}" class="text-blue-600 hover:text-blue-900 ml-3 transition duration-150" title="Lihat Jurnal">
+                                <i class="fas fa-book"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="bg-gray-50">
+                    <tr>
+                        <td colspan="4" class="px-6 py-4 text-sm font-semibold text-gray-900 text-right">
+                            TOTAL:
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-gray-900">
+                            Rp {{ "{:,.2f}".format(total_amount) }}
+                        </td>
+                        <td class="px-6 py-4"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-12">
+            <i class="fas fa-exchange-alt text-gray-300 text-6xl mb-4"></i>
+            <h3 class="text-lg font-medium text-gray-900 mb-2">Belum ada transaksi</h3>
+            <p class="text-gray-500 mb-6">Mulai dengan membuat transaksi pertama Anda.</p>
+            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 max-w-md mx-auto">
+                <div class="flex">
+                    <div class="flex-shrink-0">
+                        <i class="fas fa-lightbulb text-yellow-400"></i>
+                    </div>
+                    <div class="ml-3">
+                        <h3 class="text-sm font-medium text-yellow-800">Tips</h3>
+                        <div class="mt-1 text-sm text-yellow-700">
+                            <p>Contoh transaksi: Debit "Peralatan", Kredit "Kas" untuk pembelian alat.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+// Auto-format amount input
+document.querySelector('input[name="amount"]').addEventListener('input', function(e) {
+    // Remove non-numeric characters except decimal point
+    let value = e.target.value.replace(/[^\d.]/g, '');
+    
+    // Ensure only one decimal point
+    const decimalCount = value.split('.').length - 1;
+    if (decimalCount > 1) {
+        value = value.substring(0, value.lastIndexOf('.'));
+    }
+    
+    e.target.value = value;
+});
+
+// Prevent form submission if debit and credit accounts are the same
+document.querySelector('form').addEventListener('submit', function(e) {
+    const debitAccount = document.querySelector('select[name="account_debit"]').value;
+    const creditAccount = document.querySelector('select[name="account_credit"]').value;
+    
+    if (debitAccount === creditAccount) {
+        e.preventDefault();
+        alert('Error: Akun debit dan kredit tidak boleh sama!');
+        return false;
+    }
+    
+    const amount = document.querySelector('input[name="amount"]').value;
+    if (parseFloat(amount) <= 0) {
+        e.preventDefault();
+        alert('Error: Jumlah harus lebih dari 0!');
+        return false;
+    }
+});
+
+// Add some interactivity to the table
+document.addEventListener('DOMContentLoaded', function() {
+    const rows = document.querySelectorAll('tbody tr');
+    rows.forEach(row => {
+        row.addEventListener('click', function(e) {
+            if (!e.target.closest('td:last-child')) {
+                this.classList.toggle('bg-purple-50');
+            }
+        });
+    });
+});
+</script>
+
+<style>
+/* Custom styles for better UX */
+.hover\:bg-gray-50:hover {
+    background-color: #f9fafb;
+}
+
+.bg-purple-50 {
+    background-color: #faf5ff;
+}
+
+.bg-green-50 {
+    background-color: #f0fdf4;
+}
+
+.bg-blue-50 {
+    background-color: #f0f9ff;
+}
+
+.bg-yellow-50 {
+    background-color: #fefce8;
+}
+
+/* Color coding for debit and credit accounts */
+.text-green-600 {
+    color: #059669;
+}
+
+.text-red-600 {
+    color: #dc2626;
+}
+
+/* Smooth transitions */
+.transition {
+    transition-property: all;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.duration-150 {
+    transition-duration: 150ms;
+}
+
+.duration-200 {
+    transition-duration: 200ms;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}Jurnal Penyesuaian - Tandur Bawang{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">JURNAL PENYESUAIAN</h1>
+                    <div class="flex items-center gap-4 text-sm text-gray-600">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-calendar text-purple-600"></i>
+                            <span>Periode: {{ current_date.strftime('%B %Y') }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-clock text-purple-600"></i>
+                            <span>Tanggal: {{ current_date.strftime('%d/%m/%Y') }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-user text-purple-600"></i>
+                            <span>User: {{ current_user.username }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <a href="{{ url_for('add_adjusting_entry') }}" 
+                       class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors flex items-center gap-2">
+                        <i class="fas fa-plus"></i>
+                        Entri Baru
+                    </a>
+                    <button onclick="window.print()" 
+                            class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded text-sm font-medium transition-colors flex items-center gap-2">
+                        <i class="fas fa-print"></i>
+                        Print
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-lg border border-gray-200 p-4 text-center">
+                <div class="text-2xl font-bold text-blue-600 mb-1">{{ adjusting_entries|length }}</div>
+                <div class="text-sm text-gray-600 font-medium">TOTAL ENTRI</div>
+            </div>
+            <div class="bg-white rounded-lg border border-gray-200 p-4 text-center">
+                <div class="text-2xl font-bold text-green-600 mb-1">Rp {{ "{:,.2f}".format(total_debit) }}</div>
+                <div class="text-sm text-gray-600 font-medium">TOTAL DEBIT</div>
+            </div>
+            <div class="bg-white rounded-lg border border-gray-200 p-4 text-center">
+                <div class="text-2xl font-bold text-red-600 mb-1">Rp {{ "{:,.2f}".format(total_credit) }}</div>
+                <div class="text-sm text-gray-600 font-medium">TOTAL CREDIT</div>
+            </div>
+            <div class="bg-white rounded-lg border {% if total_debit == total_credit %}border-green-200 bg-green-50{% else %}border-red-200 bg-red-50{% endif %} p-4 text-center">
+                <div class="text-2xl font-bold {% if total_debit == total_credit %}text-green-600{% else %}text-red-600{% endif %} mb-1">
+                    Rp {{ "{:,.2f}".format((total_debit - total_credit)|abs) }}
+                </div>
+                <div class="text-sm {% if total_debit == total_credit %}text-green-700{% else %}text-red-700{% endif %} font-medium">
+                    {% if total_debit == total_credit %}BALANCED{% else %}UNBALANCED{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Table -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden mb-6">
+            <!-- Table Header -->
+            <div class="bg-gray-800 text-white px-6 py-3">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-lg font-semibold">DAFTAR JURNAL PENYESUAIAN</h2>
+                    <div class="text-sm text-gray-300">
+                        Total: {{ adjusting_entries|length }} entri
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Content -->
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-20">
+                                No.
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-32">
+                                Tanggal
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-24">
+                                No. Referensi
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200">
+                                Keterangan
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-48">
+                                Akun Debit
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-48">
+                                Akun Kredit
+                            </th>
+                            <th class="px-6 py-3 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-32">
+                                Jumlah (Rp)
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% if adjusting_entries %}
+                            {% for entry in adjusting_entries %}
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 text-sm text-gray-600 border-r border-gray-200">
+                                    {{ loop.index }}
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-900 border-r border-gray-200">
+                                    {{ entry.date.strftime('%d/%m/%Y') }}
+                                </td>
+                                <td class="px-6 py-4 text-sm font-mono text-gray-700 border-r border-gray-200">
+                                    {{ entry.reference }}
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-800 border-r border-gray-200">
+                                    <div class="font-medium">{{ entry.description }}</div>
+                                    {% if entry.adjustment_type %}
+                                    <div class="text-xs text-purple-600 mt-1">
+                                        <span class="bg-purple-100 px-2 py-1 rounded">{{ entry.adjustment_type }}</span>
+                                    </div>
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 text-sm border-r border-gray-200">
+                                    <div class="text-gray-700 font-medium">{{ entry.account_debit_code }}</div>
+                                    <div class="text-xs text-gray-500">{{ entry.account_debit_name }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-sm border-r border-gray-200">
+                                    <div class="text-gray-700 font-medium">{{ entry.account_credit_code }}</div>
+                                    <div class="text-xs text-gray-500">{{ entry.account_credit_name }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-right font-semibold border-r border-gray-200">
+                                    <span class="text-blue-600">Rp {{ "{:,.2f}".format(entry.amount) }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <i class="fas fa-file-invoice text-4xl text-gray-300 mb-3"></i>
+                                        <p class="text-lg font-medium text-gray-400">Belum ada jurnal penyesuaian</p>
+                                        <p class="text-sm text-gray-500 mt-1">Klik tombol "Entri Baru" untuk membuat jurnal penyesuaian pertama</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                    
+                    <!-- Totals Row -->
+                    {% if adjusting_entries %}
+                    <tfoot class="bg-gray-800 text-white font-bold">
+                        <tr>
+                            <td colspan="4" class="px-6 py-4 text-right border-r border-gray-600">
+                                TOTAL:
+                            </td>
+                            <td colspan="2" class="px-6 py-4 text-center border-r border-gray-600">
+                                {{ adjusting_entries|length }} Entri
+                            </td>
+                            <td class="px-6 py-4 text-right text-lg border-r border-gray-600">
+                                Rp {{ "{:,.2f}".format(total_debit) }}
+                            </td>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+
+        <!-- Common Adjustment Types -->
+        <div class="bg-white rounded-lg border border-gray-200 overflow-hidden">
+            <div class="bg-purple-600 text-white px-4 py-3">
+                <h3 class="text-sm font-semibold">JENIS-JENIS PENYESUAIAN</h3>
+            </div>
+            <div class="p-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center mb-2">
+                            <div class="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
+                            <h4 class="font-semibold text-gray-800">Beban Dibayar Dimuka</h4>
+                        </div>
+                        <p class="text-xs text-gray-600">Mencatat beban yang sudah digunakan dari pembayaran dimuka</p>
+                        <p class="text-xs text-gray-500 mt-2">Contoh: Asuransi, Sewa dibayar dimuka</p>
+                    </div>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center mb-2">
+                            <div class="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
+                            <h4 class="font-semibold text-gray-800">Pendapatan Diterima Dimuka</h4>
+                        </div>
+                        <p class="text-xs text-gray-600">Mencatat pendapatan yang sudah menjadi hak dari penerimaan dimuka</p>
+                        <p class="text-xs text-gray-500 mt-2">Contoh: Sewa diterima dimuka</p>
+                    </div>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center mb-2">
+                            <div class="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
+                            <h4 class="font-semibold text-gray-800">Beban Akrual</h4>
+                        </div>
+                        <p class="text-xs text-gray-600">Mencatat beban yang sudah terjadi tapi belum dibayar</p>
+                        <p class="text-xs text-gray-500 mt-2">Contoh: Gaji, Bunga, Utang</p>
+                    </div>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center mb-2">
+                            <div class="w-3 h-3 bg-yellow-500 rounded-full mr-2"></div>
+                            <h4 class="font-semibold text-gray-800">Pendapatan Akrual</h4>
+                        </div>
+                        <p class="text-xs text-gray-600">Mencatat pendapatan yang sudah menjadi hak tapi belum diterima</p>
+                        <p class="text-xs text-gray-500 mt-2">Contoh: Piutang pendapatan</p>
+                    </div>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center mb-2">
+                            <div class="w-3 h-3 bg-purple-500 rounded-full mr-2"></div>
+                            <h4 class="font-semibold text-gray-800">Penyusutan</h4>
+                        </div>
+                        <p class="text-xs text-gray-600">Mencatat penurunan nilai aktiva tetap</p>
+                        <p class="text-xs text-gray-500 mt-2">Contoh: Penyusutan kendaraan, peralatan</p>
+                    </div>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center mb-2">
+                            <div class="w-3 h-3 bg-orange-500 rounded-full mr-2"></div>
+                            <h4 class="font-semibold text-gray-800">Piutang Tak Tertagih</h4>
+                        </div>
+                        <p class="text-xs text-gray-600">Mencatat estimasi piutang yang tidak dapat ditagih</p>
+                        <p class="text-xs text-gray-500 mt-2">Contoh: Cadangan kerugian piutang</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Information -->
+        <div class="mt-6 bg-white rounded-lg border border-gray-200 p-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <span class="font-semibold text-gray-700">Status:</span>
+                        {% if total_debit == total_credit %}
+                        <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+                            <i class="fas fa-check-circle mr-1"></i>
+                            BALANCED
+                        </span>
+                        {% else %}
+                        <span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-medium">
+                            <i class="fas fa-exclamation-triangle mr-1"></i>
+                            UNBALANCED
+                        </span>
+                        {% endif %}
+                    </div>
+                    <div class="text-sm text-gray-600">
+                        Selisih: Rp {{ "{:,.2f}".format((total_debit - total_credit)|abs) }}
+                    </div>
+                </div>
+                <div class="text-right text-sm text-gray-500">
+                    <div>Tandur Bawang Accounting System</div>
+                    <div>Dicetak pada: {{ current_date.strftime('%d/%m/%Y %H:%M') }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Styles -->
+<style>
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: white !important;
+        font-size: 12px !important;
+    }
+    .bg-gray-50 {
+        background: white !important;
+    }
+    .shadow-sm, .shadow-lg {
+        box-shadow: none !important;
+    }
+    .border {
+        border-color: #000 !important;
+    }
+    .bg-purple-600 {
+        background-color: #333 !important;
+    }
+}
+</style>
+{% endblock %}

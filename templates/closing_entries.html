@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Jurnal Penutup - Tandur Bawang{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50 p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">JURNAL PENUTUP</h1>
+                    <div class="flex items-center gap-4 text-sm text-gray-600">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-calendar text-purple-600"></i>
+                            <span>Periode: {{ current_date.strftime('%B %Y') }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-clock text-purple-600"></i>
+                            <span>Tanggal: {{ current_date.strftime('%d/%m/%Y') }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-user text-purple-600"></i>
+                            <span>User: {{ current_user.username }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <form method="POST" action="{{ url_for('process_closing_entries') }}" class="inline">
+                        <button type="submit" 
+                                class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded text-sm font-medium transition-colors flex items-center gap-2">
+                            <i class="fas fa-calculator"></i>
+                            Proses Jurnal Penutup
+                        </button>
+                    </form>
+                    <button onclick="window.print()" 
+                            class="bg-white border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded text-sm font-medium transition-colors flex items-center gap-2">
+                        <i class="fas fa-print"></i>
+                        Print
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Information -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div class="bg-white rounded-lg border border-gray-200 p-4 text-center">
+                <div class="text-2xl font-bold text-blue-600 mb-1">{{ closing_entries|length }}</div>
+                <div class="text-sm text-gray-600 font-medium">TOTAL ENTRI</div>
+            </div>
+            <div class="bg-white rounded-lg border border-gray-200 p-4 text-center">
+                <div class="text-2xl font-bold text-green-600 mb-1">Rp {{ "{:,.2f}".format(total_debit) }}</div>
+                <div class="text-sm text-gray-600 font-medium">TOTAL DEBIT</div>
+            </div>
+            <div class="bg-white rounded-lg border {% if total_debit == total_credit %}border-green-200 bg-green-50{% else %}border-red-200 bg-red-50{% endif %} p-4 text-center">
+                <div class="text-2xl font-bold {% if total_debit == total_credit %}text-green-600{% else %}text-red-600{% endif %} mb-1">
+                    Rp {{ "{:,.2f}".format((total_debit - total_credit)|abs) }}
+                </div>
+                <div class="text-sm {% if total_debit == total_credit %}text-green-700{% else %}text-red-700{% endif %} font-medium">
+                    {% if total_debit == total_credit %}BALANCED{% else %}UNBALANCED{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Closing Entries Table -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden mb-6">
+            <!-- Table Header -->
+            <div class="bg-gray-800 text-white px-6 py-3">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-lg font-semibold">JURNAL PENUTUP - PENUTUPAN AKUN NOMINAL</h2>
+                    <div class="text-sm text-gray-300">
+                        Total: {{ closing_entries|length }} entri
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table Content -->
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-20">
+                                No.
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-32">
+                                Tanggal
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-24">
+                                No. Referensi
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200">
+                                Keterangan
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-48">
+                                Akun Debit
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-48">
+                                Akun Kredit
+                            </th>
+                            <th class="px-6 py-3 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider border-r border-gray-200 w-32">
+                                Jumlah (Rp)
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        {% if closing_entries %}
+                            {% for entry in closing_entries %}
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 text-sm text-gray-600 border-r border-gray-200">
+                                    {{ loop.index }}
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-900 border-r border-gray-200">
+                                    {{ entry.date.strftime('%d/%m/%Y') }}
+                                </td>
+                                <td class="px-6 py-4 text-sm font-mono text-gray-700 border-r border-gray-200">
+                                    {{ entry.reference }}
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-800 border-r border-gray-200">
+                                    <div class="font-medium">{{ entry.description }}</div>
+                                    <div class="text-xs text-purple-600 mt-1">
+                                        <span class="bg-purple-100 px-2 py-1 rounded">{{ entry.entry_type }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 text-sm border-r border-gray-200">
+                                    <div class="text-gray-700 font-medium">{{ entry.account_debit_code }}</div>
+                                    <div class="text-xs text-gray-500">{{ entry.account_debit_name }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-sm border-r border-gray-200">
+                                    <div class="text-gray-700 font-medium">{{ entry.account_credit_code }}</div>
+                                    <div class="text-xs text-gray-500">{{ entry.account_credit_name }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-sm text-right font-semibold border-r border-gray-200">
+                                    <span class="text-blue-600">Rp {{ "{:,.2f}".format(entry.amount) }}</span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <i class="fas fa-lock text-4xl text-gray-300 mb-3"></i>
+                                        <p class="text-lg font-medium text-gray-400">Belum ada jurnal penutup</p>
+                                        <p class="text-sm text-gray-500 mt-1">Klik tombol "Proses Jurnal Penutup" untuk membuat jurnal penutup</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                    
+                    <!-- Totals Row -->
+                    {% if closing_entries %}
+                    <tfoot class="bg-gray-800 text-white font-bold">
+                        <tr>
+                            <td colspan="4" class="px-6 py-4 text-right border-r border-gray-600">
+                                TOTAL:
+                            </td>
+                            <td colspan="2" class="px-6 py-4 text-center border-r border-gray-600">
+                                {{ closing_entries|length }} Entri
+                            </td>
+                            <td class="px-6 py-4 text-right text-lg border-r border-gray-600">
+                                Rp {{ "{:,.2f}".format(total_debit) }}
+                            </td>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+
+        <!-- Closing Process Information -->
+        <div class="bg-white rounded-lg border border-gray-200 p-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Proses Penutupan Buku</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-semibold text-gray-700 mb-3">Langkah-langkah Penutupan:</h4>
+                    <ol class="space-y-2 text-sm text-gray-600">
+                        <li class="flex items-start">
+                            <span class="bg-purple-100 text-purple-600 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mr-2 mt-0.5">1</span>
+                            <span>Menutup akun pendapatan ke Ikhtisar Laba Rugi</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="bg-purple-100 text-purple-600 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mr-2 mt-0.5">2</span>
+                            <span>Menutup akun beban ke Ikhtisar Laba Rugi</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="bg-purple-100 text-purple-600 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mr-2 mt-0.5">3</span>
+                            <span>Menutup akun Ikhtisar Laba Rugi ke Modal</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="bg-purple-100 text-purple-600 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold mr-2 mt-0.5">4</span>
+                            <span>Menutup akun Prive ke Modal</span>
+                        </li>
+                    </ol>
+                </div>
+                <div>
+                    <h4 class="font-semibold text-gray-700 mb-3">Status Sistem:</h4>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between p-3 bg-blue-50 rounded border border-blue-200">
+                            <span class="text-sm text-blue-700">Periode Berjalan</span>
+                            <span class="font-semibold text-blue-800">{{ current_date.strftime('%B %Y') }}</span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-green-50 rounded border border-green-200">
+                            <span class="text-sm text-green-700">Status Penutupan</span>
+                            <span class="font-semibold text-green-800">
+                                {% if closing_entries %}Tertutup{% else %}Belum Ditutup{% endif %}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between p-3 bg-purple-50 rounded border border-purple-200">
+                            <span class="text-sm text-purple-700">Akun yang Ditutup</span>
+                            <span class="font-semibold text-purple-800">
+                                {% if closing_entries %}{{ closing_entries|length }}{% else %}0{% endif %} akun nominal
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: white !important;
+        font-size: 12px !important;
+    }
+    .bg-gray-50 {
+        background: white !important;
+    }
+    .shadow-sm {
+        box-shadow: none !important;
+    }
+    .border {
+        border-color: #000 !important;
+    }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,314 @@
+{% extends "base.html" %}
+
+{% block title %}Adjusted Trial Balance - Tandur Bawang{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gradient-to-b from-purple-50 to-purple-100 p-6">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header Section -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-6 border border-purple-200">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-purple-800">Adjusted Trial Balance</h1>
+                    <p class="text-purple-600 mt-2">Neraca saldo setelah penyesuaian untuk periode akuntansi</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-lg font-semibold text-purple-700">{{ period if period else "Periode Berjalan" }}</p>
+                    <p class="text-sm text-purple-500">{{ printed_date if printed_date else "Tanggal tidak tersedia" }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+            <div class="bg-white rounded-xl shadow p-4 border-l-4 border-purple-500">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-sm text-purple-600">Total Debit</p>
+                        <p class="text-2xl font-bold text-purple-800">
+                            {% if trial_balance %}
+                                Rp {{ "{:,.2f}".format(trial_balance.total_debit) }}
+                            {% else %}
+                                Rp 0.00
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="bg-purple-100 p-3 rounded-full">
+                        <span class="text-purple-600 text-xl">📥</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow p-4 border-l-4 border-green-500">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-sm text-green-600">Total Kredit</p>
+                        <p class="text-2xl font-bold text-green-800">
+                            {% if trial_balance %}
+                                Rp {{ "{:,.2f}".format(trial_balance.total_credit) }}
+                            {% else %}
+                                Rp 0.00
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-full">
+                        <span class="text-green-600 text-xl">📤</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow p-4 border-l-4 border-blue-500">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-sm text-blue-600">Jumlah Akun</p>
+                        <p class="text-2xl font-bold text-blue-800">
+                            {% if trial_balance %}
+                                {{ trial_balance.accounts_data|length }}
+                            {% else %}
+                                0
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-full">
+                        <span class="text-blue-600 text-xl">📋</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow p-4 border-l-4 
+                {% if trial_balance and trial_balance.is_balanced() %}border-green-500{% else %}border-red-500{% endif %}">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-sm 
+                            {% if trial_balance and trial_balance.is_balanced() %}text-green-600{% else %}text-red-600{% endif %}">
+                            Status
+                        </p>
+                        <p class="text-xl font-bold 
+                            {% if trial_balance and trial_balance.is_balanced() %}text-green-800{% else %}text-red-800{% endif %}">
+                            {% if trial_balance and trial_balance.is_balanced() %}
+                                SEIMBANG
+                            {% else %}
+                                TIDAK SEIMBANG
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="{% if trial_balance and trial_balance.is_balanced() %}bg-green-100{% else %}bg-red-100{% endif %} p-3 rounded-full">
+                        <span class="{% if trial_balance and trial_balance.is_balanced() %}text-green-600{% else %}text-red-600{% endif %} text-xl">
+                            {% if trial_balance and trial_balance.is_balanced() %}✅{% else %}❌{% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Adjusted Trial Balance Table -->
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden mb-6">
+            <div class="px-6 py-4 bg-gradient-to-r from-purple-600 to-purple-700">
+                <h2 class="text-xl font-bold text-white">Daftar Neraca Saldo Setelah Penyesuaian</h2>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-purple-200">
+                    <thead class="bg-purple-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">
+                                Kode Akun
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">
+                                Nama Akun
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-purple-700 uppercase tracking-wider">
+                                Tipe Akun
+                            </th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-purple-700 uppercase tracking-wider">
+                                Debit (Rp)
+                            </th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-purple-700 uppercase tracking-wider">
+                                Kredit (Rp)
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-purple-100">
+                        {% if trial_balance and trial_balance.accounts_data %}
+                            {% for account_data in trial_balance.accounts_data %}
+                            <tr class="hover:bg-purple-50 transition-colors duration-150">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-purple-900">
+                                    {{ account_data.account.account_code }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-purple-800">
+                                    {{ account_data.account.account_name }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-purple-700">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium 
+                                        {% if account_data.account.account_type == 'Aset' %}bg-purple-100 text-purple-800
+                                        {% elif account_data.account.account_type == 'Kewajiban' %}bg-red-100 text-red-800
+                                        {% elif account_data.account.account_type == 'Ekuitas' %}bg-blue-100 text-blue-800
+                                        {% elif account_data.account.account_type == 'Pendapatan' %}bg-green-100 text-green-800
+                                        {% elif account_data.account.account_type == 'Beban' %}bg-yellow-100 text-yellow-800
+                                        {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                        {{ account_data.account.account_type }}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-medium 
+                                    {% if account_data.debit > 0 %}text-purple-900{% else %}text-purple-400{% endif %}">
+                                    {% if account_data.debit > 0 %}
+                                        {{ "{:,.2f}".format(account_data.debit) }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-medium 
+                                    {% if account_data.credit > 0 %}text-green-900{% else %}text-green-400{% endif %}">
+                                    {% if account_data.credit > 0 %}
+                                        {{ "{:,.2f}".format(account_data.credit) }}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="px-6 py-8 text-center text-purple-500">
+                                    <div class="flex flex-col items-center justify-center">
+                                        <span class="text-4xl mb-2">📊</span>
+                                        <p class="text-lg font-medium">Tidak ada data neraca saldo setelah penyesuaian</p>
+                                        <p class="text-sm mt-1">Pastikan Anda telah membuat jurnal penyesuaian terlebih dahulu</p>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                    {% if trial_balance and trial_balance.accounts_data %}
+                    <tfoot class="bg-purple-50 border-t-2 border-purple-200">
+                        <tr>
+                            <td colspan="3" class="px-6 py-4 text-right text-sm font-bold text-purple-800">
+                                TOTAL:
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-bold text-purple-900 border-t border-purple-300">
+                                {{ "{:,.2f}".format(trial_balance.total_debit) }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-right font-bold text-green-900 border-t border-purple-300">
+                                {{ "{:,.2f}".format(trial_balance.total_credit) }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td colspan="5" class="px-6 py-3 text-center text-sm 
+                                {% if trial_balance.is_balanced() %}text-green-700 bg-green-50{% else %}text-red-700 bg-red-50{% endif %}">
+                                <div class="flex items-center justify-center">
+                                    <span class="mr-2 text-lg">
+                                        {% if trial_balance.is_balanced() %}✅{% else %}❌{% endif %}
+                                    </span>
+                                    Neraca saldo setelah penyesuaian 
+                                    {% if trial_balance.is_balanced() %}
+                                        <span class="font-bold ml-1">SEIMBANG</span>
+                                    {% else %}
+                                        <span class="font-bold ml-1">TIDAK SEIMBANG</span> 
+                                        (Selisih: Rp {{ "{:,.2f}".format(trial_balance.get_difference()) }})
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        </div>
+
+        <!-- Account Type Summary -->
+        {% if trial_balance %}
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden mb-6">
+            <div class="px-6 py-4 bg-gradient-to-r from-purple-600 to-purple-700">
+                <h2 class="text-xl font-bold text-white">Ringkasan Berdasarkan Tipe Akun</h2>
+            </div>
+            <div class="p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                    {% set summary = trial_balance.get_summary_by_type() %}
+                    {% for acc_type, data in summary.items() %}
+                    <div class="bg-gradient-to-br from-purple-50 to-purple-100 rounded-lg p-4 border border-purple-200">
+                        <div class="text-center">
+                            <p class="text-sm font-medium text-purple-700">{{ acc_type }}</p>
+                            <p class="text-2xl font-bold text-purple-900 mt-1">{{ data.count }}</p>
+                            <div class="mt-2 text-xs">
+                                <p class="text-purple-600">Debit: Rp {{ "{:,.2f}".format(data.debit) }}</p>
+                                <p class="text-green-600">Kredit: Rp {{ "{:,.2f}".format(data.credit) }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-4 justify-center mt-8">
+            <a href="{{ url_for('adjusting_entries') }}" 
+               class="inline-flex items-center px-5 py-3 border border-transparent text-base font-medium rounded-lg text-white bg-purple-600 hover:bg-purple-700 transition-colors duration-200 shadow-md">
+                <span class="mr-2">🛠️</span>
+                Kelola Jurnal Penyesuaian
+            </a>
+            <a href="{{ url_for('financial_statements') }}" 
+               class="inline-flex items-center px-5 py-3 border border-transparent text-base font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 transition-colors duration-200 shadow-md">
+                <span class="mr-2">📈</span>
+                Lihat Laporan Keuangan
+            </a>
+            <button onclick="window.print()" 
+               class="inline-flex items-center px-5 py-3 border border-purple-300 text-base font-medium rounded-lg text-purple-700 bg-white hover:bg-purple-50 transition-colors duration-200 shadow-md">
+                <span class="mr-2">🖨️</span>
+                Cetak Laporan
+            </button>
+        </div>
+
+        <!-- Information Section -->
+        <div class="mt-8 bg-white rounded-xl shadow p-6 border border-purple-200">
+            <h3 class="text-lg font-bold text-purple-800 mb-4">Tentang Adjusted Trial Balance</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-medium text-purple-700 mb-2">Fungsi</h4>
+                    <ul class="list-disc list-inside text-purple-600 space-y-1 text-sm">
+                        <li>Menunjukkan saldo akun setelah penyesuaian</li>
+                        <li>Sebagai dasar penyusunan laporan keuangan</li>
+                        <li>Memastikan keseimbangan debit dan kredit</li>
+                        <li>Mengidentifikasi kesalahan sebelum penutupan</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-medium text-purple-700 mb-2">Keterangan</h4>
+                    <ul class="list-disc list-inside text-purple-600 space-y-1 text-sm">
+                        <li>Hanya menampilkan akun yang memiliki saldo</li>
+                        <li>Sudah termasuk jurnal penyesuaian</li>
+                        <li>Total debit harus sama dengan total kredit</li>
+                        <li>Merupakan tahap sebelum laporan keuangan</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Print Styles -->
+<style>
+@media print {
+    .bg-gradient-to-b, .bg-purple-50, .bg-purple-100 {
+        background: white !important;
+    }
+    .shadow-lg, .shadow, .shadow-md {
+        box-shadow: none !important;
+    }
+    .border, .border-purple-200 {
+        border: 1px solid #ddd !important;
+    }
+    .flex.justify-center, .action-buttons {
+        display: none !important;
+    }
+    .text-purple-800, .text-purple-700, .text-purple-600 {
+        color: #000 !important;
+    }
+    .bg-purple-600, .bg-purple-700 {
+        background: #f0f0f0 !important;
+        color: #000 !important;
+    }
+}
+</style>
+{% endblock %}
